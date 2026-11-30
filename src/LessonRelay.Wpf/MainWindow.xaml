@@ -1,0 +1,567 @@
+<Window x:Class="LessonRelay.Wpf.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:local="clr-namespace:LessonRelay.Wpf"
+        Title="课有回响" Width="1240" Height="820" MinWidth="900" MinHeight="580"
+        WindowStartupLocation="CenterScreen" SizeChanged="Workspace_SizeChanged" PreviewKeyDown="MainWindow_KeyDown" Style="{StaticResource WindowStyle}">
+    <Window.CommandBindings>
+        <CommandBinding Command="ApplicationCommands.Find" CanExecute="FindSchedule_CanExecute" Executed="FindSchedule_Executed"/>
+    </Window.CommandBindings>
+    <Window.InputBindings>
+        <KeyBinding Command="ApplicationCommands.Find" Key="F" Modifiers="Control"/>
+    </Window.InputBindings>
+    <Window.Resources>
+        <local:ItemSelectedConverter x:Key="ItemSelected"/>
+    </Window.Resources>
+    <Grid Background="{StaticResource Paper}">
+        <Grid x:Name="SignInView">
+            <Grid.RowDefinitions><RowDefinition Height="6"/><RowDefinition Height="*"/></Grid.RowDefinitions>
+            <Border Background="{StaticResource Green}"/>
+            <Grid Grid.Row="1" Width="770" VerticalAlignment="Center" HorizontalAlignment="Center">
+                <Grid.ColumnDefinitions><ColumnDefinition Width="310"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                <StackPanel VerticalAlignment="Center" Margin="0,0,40,0">
+                    <Border Background="{StaticResource TealDark}" Width="58" Height="58" CornerRadius="6" HorizontalAlignment="Left" Margin="0,0,0,25">
+                        <TextBlock Text="&#xE787;" FontFamily="{StaticResource SymbolFont}" Foreground="{StaticResource Surface}" FontSize="27"
+                                   HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                    </Border>
+                    <TextBlock Text="课有回响" FontSize="50" FontWeight="Bold" Foreground="{StaticResource Ink}"/>
+                    <TextBlock Text="雅思教学工作台" FontSize="18" Foreground="{StaticResource Muted}" Margin="2,10,0,0"/>
+                    <Border Background="{StaticResource WarmAccent}" Width="42" Height="2" HorizontalAlignment="Left" Margin="2,24,0,0"/>
+                </StackPanel>
+                <Border Grid.Column="1" Background="{StaticResource Surface}" BorderBrush="{StaticResource Line}" BorderThickness="1"
+                        CornerRadius="5" Padding="37,34">
+                    <StackPanel>
+                        <TextBlock Text="登录工作台" Style="{StaticResource PageHeading}" Margin="0,0,0,22"/>
+                        <Label Target="{Binding ElementName=UsernameBox}" Padding="0" Margin="0,0,0,6" Content="账号"/>
+                        <TextBox x:Name="UsernameBox" AutomationProperties.Name="账号" Margin="0,0,0,15"/>
+                        <Label Target="{Binding ElementName=PasswordField}" Padding="0" Margin="0,0,0,6" Content="密码"/>
+                        <PasswordBox x:Name="PasswordField" AutomationProperties.Name="密码" Margin="0,0,0,18"/>
+                        <Button Style="{StaticResource Primary}" Content="登录" Margin="0" Height="42" IsDefault="True" Click="SignIn_Click"/>
+                        <TextBlock x:Name="SignInError" Foreground="{StaticResource Danger}" Margin="0,7,0,0" AutomationProperties.LiveSetting="Assertive"/>
+                        <Border BorderBrush="{StaticResource Line}" BorderThickness="0,1,0,0" Margin="0,12,0,0" Padding="0,10,0,0">
+                            <WrapPanel>
+                                <Button Content="短信验证码登录" Style="{StaticResource QuietButton}" Click="SmsSignIn_Click"/>
+                                <Button Content="验证邮箱" Style="{StaticResource QuietButton}" Click="VerifyEmail_Click"/>
+                            </WrapPanel>
+                        </Border>
+                        <Border x:Name="ServiceBox" Background="{StaticResource WarningSurface}" Margin="0,10,0,0" Padding="9,5">
+                            <DockPanel>
+                                <Button x:Name="ServiceRetry" DockPanel.Dock="Right" Content="重试" Click="ServiceRetry_Click" Visibility="Collapsed" Margin="8,0,0,0"/>
+                                <TextBlock x:Name="ServiceState" Text="正在检查教务服务…" VerticalAlignment="Center"
+                                           AutomationProperties.LiveSetting="Polite" Foreground="{StaticResource Notice}"/>
+                            </DockPanel>
+                        </Border>
+                    </StackPanel>
+                </Border>
+            </Grid>
+        </Grid>
+        <Grid x:Name="WorkspaceView" Visibility="Collapsed">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition x:Name="RailColumn" Width="202"/>
+                <ColumnDefinition Width="*"/>
+            </Grid.ColumnDefinitions>
+            <Border x:Name="WorkspaceRail" Background="{StaticResource Rail}" BorderBrush="{StaticResource Line}" BorderThickness="0,0,1,0" Padding="10,18,10,12">
+                <DockPanel>
+                    <Grid DockPanel.Dock="Top" Margin="3,4,2,23">
+                        <Grid.ColumnDefinitions><ColumnDefinition Width="39"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                        <Border Background="{StaticResource TealDark}" Width="36" Height="36" CornerRadius="5" HorizontalAlignment="Left">
+                            <TextBlock Text="&#xE787;" FontFamily="{StaticResource SymbolFont}" Foreground="{StaticResource Surface}" FontSize="17"
+                                       HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        </Border>
+                        <TextBlock x:Name="RailBrand" Grid.Column="1" Text="课有回响" FontWeight="Bold" FontSize="19" VerticalAlignment="Center" Margin="6,0,0,0"/>
+                    </Grid>
+                    <StackPanel DockPanel.Dock="Bottom">
+                        <Border BorderThickness="0,1,0,0" BorderBrush="{StaticResource Line}" Margin="3,0,3,9" Padding="5,9,5,0">
+                            <StackPanel x:Name="RailUser">
+                                <TextBlock x:Name="UserLabel" FontWeight="SemiBold"/>
+                                <TextBlock x:Name="RoleLabel" Style="{StaticResource SmallLabel}" Margin="0,3,0,0"/>
+                            </StackPanel>
+                        </Border>
+                        <Button Style="{StaticResource Navigation}" Tag="&#xE8AC;" Content="退出登录" Click="SignOut_Click"/>
+                    </StackPanel>
+                    <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Focusable="False">
+                        <StackPanel>
+                            <Button x:Name="PeopleNav" Style="{StaticResource Navigation}" Tag="&#xE716;" Content="人员管理" Click="People_Click"/>
+                            <Button x:Name="WorkbenchNav" Style="{StaticResource Navigation}" Tag="&#xE80F;" Content="我的工作台" Click="Workbench_Click"/>
+                            <Button x:Name="LessonNav" Style="{StaticResource Navigation}" Tag="&#xE787;" Content="周课表" Click="Lessons_Click"/>
+                            <Button x:Name="CatalogNav" Style="{StaticResource Navigation}" Tag="&#xE779;" Content="学生与教学档案" Click="Catalog_Click"/>
+                            <Button x:Name="SchedulingNav" Style="{StaticResource Navigation}" Tag="&#xE8F1;" Content="暑期排课助手" Click="Scheduling_Click"/>
+                            <Button x:Name="FeedbackNav" Style="{StaticResource Navigation}" Tag="&#xE70B;" Content="课后反馈" Click="FeedbackPage_Click"/>
+                            <Button x:Name="ReportNav" Style="{StaticResource Navigation}" Tag="&#xE9F9;" Content="授课月报" Click="Report_Click"/>
+                            <Button x:Name="TemplateNav" Style="{StaticResource Navigation}" Tag="&#xE8A5;" Content="反馈模板库" Click="Template_Click"/>
+                            <Button x:Name="AccountNav" Style="{StaticResource Navigation}" Tag="&#xE77B;" Content="个人中心" Click="Account_Click"/>
+                        </StackPanel>
+                    </ScrollViewer>
+                </DockPanel>
+            </Border>
+            <Grid Grid.Column="1" Margin="{StaticResource PageInset}">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="*"/>
+                    <RowDefinition Height="Auto"/>
+                </Grid.RowDefinitions>
+                <Border BorderBrush="{StaticResource Line}" BorderThickness="0,0,0,1" Margin="0,0,0,16" Padding="0,0,0,15">
+                    <DockPanel>
+                        <WrapPanel DockPanel.Dock="Right" VerticalAlignment="Center" Margin="16,0,0,0">
+                            <local:TeacherAvatarBadge x:Name="WorkbenchAvatar" Visibility="Collapsed" Margin="0,0,12,0" VerticalAlignment="Center"/>
+                            <Button Content="刷新" Click="Refresh_Click" Style="{StaticResource QuietButton}" Margin="0,0,6,0"/>
+                            <Button x:Name="AddStudentButton" Content="新增学生" Click="AddStudent_Click" Visibility="Collapsed"/>
+                            <Button x:Name="CreateLessonButton" Style="{StaticResource Primary}" Content="新建课节" Click="CreateLesson_Click" Margin="0" Visibility="Collapsed"/>
+                            <Button x:Name="ReportExportButton" Style="{StaticResource Primary}" Content="导出当前筛选" Click="ExportReport_Click" Margin="0" Visibility="Collapsed"/>
+                        </WrapPanel>
+                        <StackPanel>
+                            <TextBlock x:Name="PageTitle" Style="{StaticResource PageHeading}"/>
+                            <TextBlock x:Name="PageDescription" Style="{StaticResource SmallLabel}" Margin="0,4,0,0"/>
+                        </StackPanel>
+                    </DockPanel>
+                </Border>
+                <Grid Grid.Row="1">
+                    <ContentControl x:Name="CatalogPage" Visibility="Collapsed"/>
+                    <ContentControl x:Name="ProfilePage" Visibility="Collapsed"/>
+                    <ContentControl x:Name="TemplatePage" Visibility="Collapsed"/>
+                    <Grid x:Name="LessonPage" SizeChanged="LessonPage_SizeChanged">
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="*"/>
+                        </Grid.RowDefinitions>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="54*"/>
+                            <ColumnDefinition x:Name="LessonDetailGap" Width="0"/>
+                            <ColumnDefinition x:Name="LessonDetailWidth" Width="0"/>
+                        </Grid.ColumnDefinitions>
+                        <Border x:Name="WeekToolbar" Grid.ColumnSpan="3" Style="{StaticResource Sheet}" Margin="0,0,0,12" Padding="{StaticResource SectionInset}">
+                            <StackPanel>
+                                <DockPanel Margin="0,0,0,10">
+                                    <WrapPanel DockPanel.Dock="Right" VerticalAlignment="Center" Margin="8,0,0,0">
+                                        <Button Content="上周" Click="PreviousWeek_Click"/>
+                                        <TextBox x:Name="WeekField" Width="114" MaxLength="10" AutomationProperties.Name="周起始日期 yyyy-MM-dd" Margin="0,0,8,0" ToolTip="周起始日期，格式 yyyy-MM-dd"/>
+                                        <Button Content="下周" Click="NextWeek_Click" Margin="0"/>
+                                    </WrapPanel>
+                                    <TextBlock x:Name="WeekRange" Style="{StaticResource SectionHeading}" VerticalAlignment="Center"/>
+                                </DockPanel>
+                                <WrapPanel>
+                                    <StackPanel Margin="0,0,8,4">
+                                        <TextBlock Text="学生或教师（Ctrl+F）" Style="{StaticResource FieldLabel}"/>
+                                        <TextBox x:Name="StudentSearch" KeyDown="StudentSearch_KeyDown" Width="182" MaxLength="80" AutomationProperties.Name="师生姓名或编号" ToolTip="按学生或教师姓名、编号搜索"/>
+                                    </StackPanel>
+                                    <StackPanel x:Name="ScheduleTeacherPanel" Margin="0,0,8,4">
+                                        <TextBlock Text="教师" Style="{StaticResource FieldLabel}"/>
+                                        <ComboBox x:Name="ScheduleTeacherFilter" Width="132" DisplayMemberPath="DisplayName" AutomationProperties.Name="教师"/>
+                                    </StackPanel>
+                                    <StackPanel Margin="0,0,8,4">
+                                        <TextBlock Text="科目" Style="{StaticResource FieldLabel}"/>
+                                        <TextBox x:Name="SubjectSearch" Width="90" MaxLength="80" AutomationProperties.Name="科目"/>
+                                    </StackPanel>
+                                    <StackPanel Margin="0,0,8,4">
+                                        <TextBlock Text="课节状态" Style="{StaticResource FieldLabel}"/>
+                                        <ComboBox x:Name="ScheduleStateFilter" Width="128" DisplayMemberPath="Name" AutomationProperties.Name="课节状态"/>
+                                    </StackPanel>
+                                    <Button Content="查询" Click="QuerySchedule_Click" VerticalAlignment="Bottom" Margin="0,0,6,4"/>
+                                    <Button x:Name="ReturnScheduleButton" Content="返回课表筛选" Click="ReturnSchedule_Click" Visibility="Collapsed"
+                                            VerticalAlignment="Bottom" Style="{StaticResource QuietButton}" Margin="0,0,0,4"/>
+                                </WrapPanel>
+                            </StackPanel>
+                        </Border>
+                        <Border x:Name="LessonListPane" Grid.Row="1" Style="{StaticResource Sheet}" ClipToBounds="True">
+                            <DockPanel>
+                                <DockPanel DockPanel.Dock="Top" Margin="12,7,9,7">
+                                    <Button DockPanel.Dock="Right" Content="查看课节" Click="OpenSelectedLesson_Click"
+                                            Style="{StaticResource QuietButton}" Margin="6,0,0,0"/>
+                                    <TextBlock x:Name="LessonCount" Style="{StaticResource SmallLabel}" VerticalAlignment="Center"/>
+                                </DockPanel>
+                                <Grid>
+                                <DataGrid x:Name="LessonGrid" SelectionChanged="LessonGrid_SelectionChanged" MouseDoubleClick="OpenSelectedLesson_Click"
+                                              KeyDown="LessonGrid_KeyDown" AutomationProperties.Name="课节列表" ScrollViewer.HorizontalScrollBarVisibility="Auto">
+                                    <DataGrid.Columns>
+                                            <DataGridTextColumn Header="上课时间" Binding="{Binding TimeLabel}" SortMemberPath="Start"
+                                                                Width="135" MinWidth="126"/>
+                                            <DataGridTemplateColumn Header="学生" SortMemberPath="StudentLabel" Width="1.15*" MinWidth="108">
+                                                <DataGridTemplateColumn.CellTemplate>
+                                                    <DataTemplate>
+                                                        <StackPanel>
+                                                            <TextBlock Text="{Binding StudentName}" FontWeight="SemiBold"/>
+                                                            <TextBlock Text="{Binding Lesson.StudentNumber}" Style="{StaticResource SmallLabel}"/>
+                                                        </StackPanel>
+                                                    </DataTemplate>
+                                                </DataGridTemplateColumn.CellTemplate>
+                                            </DataGridTemplateColumn>
+                                            <DataGridTextColumn Header="科目" Binding="{Binding Subject}" Width="1.25*" MinWidth="90"/>
+                                            <DataGridTemplateColumn Header="教师" SortMemberPath="TeacherLabel" Width="*" MinWidth="96">
+                                                <DataGridTemplateColumn.CellTemplate>
+                                                    <DataTemplate>
+                                                        <StackPanel>
+                                                            <TextBlock Text="{Binding TeacherName}"/>
+                                                            <TextBlock Text="{Binding Lesson.TeacherNumber}" Style="{StaticResource SmallLabel}"/>
+                                                        </StackPanel>
+                                                    </DataTemplate>
+                                                </DataGridTemplateColumn.CellTemplate>
+                                            </DataGridTemplateColumn>
+                                            <DataGridTemplateColumn Header="进度" SortMemberPath="ScheduleStatus" Width="124" MinWidth="116">
+                                                <DataGridTemplateColumn.CellTemplate>
+                                                    <DataTemplate>
+                                                        <Border Padding="7,3" CornerRadius="3" HorizontalAlignment="Left">
+                                                            <Border.Style>
+                                                                <Style TargetType="Border">
+                                                                    <Setter Property="Background" Value="{StaticResource QuietSurface}"/>
+                                                                    <Style.Triggers>
+                                                                        <DataTrigger Binding="{Binding NeedsAttention}" Value="True">
+                                                                            <Setter Property="Background" Value="{StaticResource WarningSurface}"/>
+                                                                        </DataTrigger>
+                                                                        <DataTrigger Binding="{Binding IsSettled}" Value="True">
+                                                                            <Setter Property="Background" Value="{StaticResource ChangedSurface}"/>
+                                                                        </DataTrigger>
+                                                                    </Style.Triggers>
+                                                                </Style>
+                                                            </Border.Style>
+                                                            <TextBlock Text="{Binding ScheduleStatus}" FontSize="12"/>
+                                                        </Border>
+                                                    </DataTemplate>
+                                                </DataGridTemplateColumn.CellTemplate>
+                                            </DataGridTemplateColumn>
+                                            <DataGridTextColumn Header="课节编号" Binding="{Binding LessonId}" Width="76" MinWidth="76"/>
+                                        </DataGrid.Columns>
+                                    </DataGrid>
+                                    <TextBlock x:Name="ScheduleEmpty" Style="{StaticResource EmptyState}" Visibility="Collapsed"/>
+                                </Grid>
+                            </DockPanel>
+                        </Border>
+                        <Border x:Name="LessonDetailPane" Grid.Row="1" Grid.Column="2" Visibility="Collapsed"
+                                Style="{StaticResource Sheet}" ClipToBounds="True">
+                            <DockPanel>
+                                <Border DockPanel.Dock="Top" Background="{StaticResource QuietSurface}" BorderBrush="{StaticResource Line}"
+                                        BorderThickness="0,0,0,1" Padding="14,6">
+                                    <DockPanel>
+                                        <Button DockPanel.Dock="Right" Content="关闭详情" Style="{StaticResource QuietButton}"
+                                                Click="CloseLessonDetail_Click" Margin="8,0,0,0"/>
+                                        <TextBlock x:Name="DetailPaneHeading" Text="课节详情" FontWeight="SemiBold" VerticalAlignment="Center"/>
+                                    </DockPanel>
+                                </Border>
+                                <Grid>
+                                    <ScrollViewer x:Name="LessonDetailScroll" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                                        <StackPanel Margin="15,12,15,14">
+                                            <TextBlock x:Name="DetailHint" Text="选择课节查看详情。" Style="{StaticResource SmallLabel}"/>
+                                            <StackPanel x:Name="DetailBody" Visibility="Collapsed">
+                                                <TextBlock x:Name="DetailTitle" FontSize="24" FontWeight="Bold"/>
+                                                <TextBlock x:Name="DetailMeta" Style="{StaticResource SmallLabel}" Margin="0,6,0,10"/>
+                                                <TextBlock x:Name="DetailSchedule" Margin="0,0,0,6"/>
+                                                <TextBlock x:Name="AvailabilityWarning" Foreground="{StaticResource Notice}" Margin="0,0,0,4"/>
+                                                <Border x:Name="LessonUpdateFlag" Visibility="Collapsed" Background="{StaticResource WarningSurface}" Padding="9,6" Margin="0,2,0,6">
+                                                    <TextBlock x:Name="LessonUpdateText" Text="这节课的安排已更新，请重新核对" Foreground="{StaticResource Notice}"/>
+                                                </Border>
+                                                <TextBlock x:Name="DetailNotes" Style="{StaticResource SmallLabel}"/>
+                                                <WrapPanel x:Name="LessonActions" Margin="0,10,0,4"/>
+                                                <Border BorderBrush="{StaticResource Line}" BorderThickness="0,1,0,0" Margin="0,7,0,12"/>
+                                                <TextBlock Text="改期记录" Style="{StaticResource SectionHeading}"/>
+                                                <ItemsControl x:Name="HistoryList" Margin="0,5,0,0">
+                                                    <ItemsControl.ItemTemplate>
+                                                        <DataTemplate>
+                                                            <StackPanel Margin="0,3,0,13">
+                                                                <TextBlock Text="{Binding Heading}" FontWeight="SemiBold" Foreground="{StaticResource Green}"/>
+                                                                <Grid Margin="0,8,0,9">
+                                                                    <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition/></Grid.ColumnDefinitions>
+                                                                    <Border Background="{StaticResource QuietSurface}" Padding="9" Margin="0,0,4,0" CornerRadius="3">
+                                                                        <StackPanel>
+                                                                            <TextBlock Text="原安排" Style="{StaticResource FieldLabel}"/>
+                                                                            <TextBlock Text="{Binding OriginalDate}" FontWeight="SemiBold" Margin="0,2,0,2"/>
+                                                                            <TextBlock Text="{Binding OriginalHours}" FontFamily="{StaticResource ClockFont}" FontSize="17"/>
+                                                                        </StackPanel>
+                                                                    </Border>
+                                                                    <Border Grid.Column="1" Background="{StaticResource ChangedSurface}" Padding="9" Margin="4,0,0,0"
+                                                                            BorderBrush="{StaticResource Green}" BorderThickness="3,0,0,0" CornerRadius="3">
+                                                                        <StackPanel>
+                                                                            <TextBlock Text="拟改安排" Style="{StaticResource FieldLabel}"/>
+                                                                            <TextBlock Text="{Binding ProposedDate}" FontWeight="SemiBold" Margin="0,2,0,2">
+                                                                                <TextBlock.Style>
+                                                                                    <Style TargetType="TextBlock">
+                                                                                        <Style.Triggers>
+                                                                                            <DataTrigger Binding="{Binding DateChanged}" Value="True">
+                                                                                                <Setter Property="Foreground" Value="{StaticResource Green}"/>
+                                                                                            </DataTrigger>
+                                                                                        </Style.Triggers>
+                                                                                    </Style>
+                                                                                </TextBlock.Style>
+                                                                            </TextBlock>
+                                                                            <TextBlock Text="{Binding ProposedHours}" FontFamily="{StaticResource ClockFont}" FontSize="17"/>
+                                                                            <TextBlock Text="{Binding Difference}" Style="{StaticResource SmallLabel}" Foreground="{StaticResource Green}" Margin="0,5,0,0"/>
+                                                                        </StackPanel>
+                                                                    </Border>
+                                                                </Grid>
+                                                                <TextBlock Text="{Binding Reason}"/>
+                                                                <TextBlock Text="{Binding Audit}" Style="{StaticResource SmallLabel}" Margin="0,4,0,0"/>
+                                                            </StackPanel>
+                                                        </DataTemplate>
+                                                    </ItemsControl.ItemTemplate>
+                                                </ItemsControl>
+                                                <TextBlock x:Name="NoChanges" Text="这节课还没有改期记录。" Style="{StaticResource SmallLabel}" Margin="0,5,0,0"/>
+                                                <Border BorderBrush="{StaticResource Line}" BorderThickness="0,1,0,0" Margin="0,12,0,11"/>
+                                                <TextBlock Text="授课登记与反馈" Style="{StaticResource SectionHeading}"/>
+                                                <TextBlock x:Name="AttendanceText" Margin="0,6,0,0"/>
+                                                <TextBlock x:Name="FeedbackText" Style="{StaticResource SmallLabel}" Margin="0,5,0,0"/>
+                                                <WrapPanel x:Name="FeedbackActions" Margin="0,9,0,0"/>
+                                                <TextBlock Text="请假记录" FontWeight="SemiBold" Margin="0,12,0,0"/>
+                                                <TextBlock x:Name="LeaveHistoryText" Style="{StaticResource SmallLabel}" Margin="0,5,0,2"/>
+                                                <TextBlock x:Name="CancellationHistoryText" Style="{StaticResource SmallLabel}" Margin="0,6,0,2"/>
+                                                <TextBlock Text="确认记录" FontWeight="SemiBold" Margin="0,12,0,0"/>
+                                                <TextBlock x:Name="ConfirmationText" Style="{StaticResource SmallLabel}" Margin="0,5,0,2"/>
+                                            </StackPanel>
+                                        </StackPanel>
+                                    </ScrollViewer>
+                                    <ContentControl x:Name="RescheduleForm" Visibility="Collapsed" HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch"/>
+                                </Grid>
+                            </DockPanel>
+                        </Border>
+                    </Grid>
+                    <Border x:Name="PeoplePage" Style="{StaticResource Card}" Visibility="Collapsed">
+                        <StackPanel HorizontalAlignment="Left" VerticalAlignment="Top">
+                            <TextBlock Text="教师与教务账号" FontWeight="Bold" FontSize="19" Margin="0,0,0,10"/>
+                            <Button Content="打开人员管理" Style="{StaticResource Primary}" Click="People_Click" HorizontalAlignment="Left"/>
+                            <TextBlock Text="开通教务账号后，用教务账号登录即可新增学生和排课。" Foreground="{StaticResource Muted}" Margin="0,10,0,0"/>
+                        </StackPanel>
+                    </Border>
+                    <Grid x:Name="WorkbenchPage" Visibility="Collapsed">
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="*"/>
+                        </Grid.RowDefinitions>
+                        <Border Background="{StaticResource TealDark}" CornerRadius="5" Padding="22,17" Margin="0,0,0,10">
+                            <DockPanel>
+                                <Button x:Name="NextLessonButton" DockPanel.Dock="Right" Style="{StaticResource OnTealButton}" Content="查看课节"
+                                        Click="NextLesson_Click" Visibility="Collapsed" VerticalAlignment="Center" Margin="10,0,0,0"/>
+                                <Border x:Name="NextLessonClock" DockPanel.Dock="Left" BorderThickness="0,0,1,0" BorderBrush="{StaticResource OnTealMuted}"
+                                        Padding="0,0,23,0" Margin="0,0,22,0" MinWidth="188" VerticalAlignment="Center">
+                                    <StackPanel>
+                                        <TextBlock x:Name="NextLessonDay" Foreground="{StaticResource OnTealMuted}" FontSize="13"/>
+                                        <TextBlock x:Name="NextLessonTime" FontFamily="{StaticResource ClockFont}" FontSize="34" FontWeight="SemiBold"
+                                                   Foreground="{StaticResource Surface}" TextWrapping="NoWrap" Margin="0,2,0,0"/>
+                                    </StackPanel>
+                                </Border>
+                                <StackPanel VerticalAlignment="Center">
+                                    <TextBlock Text="下一节课" Foreground="{StaticResource OnTealMuted}" FontSize="12"/>
+                                    <TextBlock x:Name="NextLessonTitle" FontSize="24" FontWeight="SemiBold" Foreground="{StaticResource Surface}" Margin="0,3,0,4"/>
+                                    <TextBlock x:Name="NextLessonInfo" Foreground="{StaticResource OnTealMuted}"/>
+                                    <TextBlock x:Name="NextLessonStatus" Foreground="{StaticResource Surface}" FontSize="12" Margin="0,5,0,0"/>
+                                </StackPanel>
+                            </DockPanel>
+                        </Border>
+                        <Border Grid.Row="1" BorderBrush="{StaticResource Line}" BorderThickness="0,0,0,1" Margin="0,0,0,12">
+                            <UniformGrid Columns="3">
+                                <Button x:Name="TomorrowLink" Content="明日待确认" Click="TomorrowLink_Click" Style="{StaticResource QuietButton}"
+                                        HorizontalContentAlignment="Left" Margin="0,0,8,0"/>
+                                <Button x:Name="ChangesLink" Content="待处理变更" Click="ChangesLink_Click" Style="{StaticResource QuietButton}"
+                                        HorizontalContentAlignment="Left" Margin="0,0,8,0"/>
+                                <Button x:Name="FeedbackLink" Content="待发反馈" Click="FeedbackLink_Click" Style="{StaticResource QuietButton}"
+                                        HorizontalContentAlignment="Left" Margin="0"/>
+                            </UniformGrid>
+                        </Border>
+                        <Grid Grid.Row="2">
+                            <Grid.ColumnDefinitions><ColumnDefinition Width="1.05*"/><ColumnDefinition Width="14"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                            <Border Style="{StaticResource Sheet}" ClipToBounds="True">
+                                <DockPanel>
+                                    <DockPanel DockPanel.Dock="Top" Margin="12,8,8,8">
+                                        <WrapPanel DockPanel.Dock="Right">
+                                            <Button Content="全选" Click="SelectTomorrow_Click" Style="{StaticResource QuietButton}"/>
+                                            <Button Content="确认选中" Style="{StaticResource Primary}" Click="ConfirmSelected_Click" Margin="0"/>
+                                        </WrapPanel>
+                                        <TextBlock x:Name="TomorrowHeading" Text="明日待确认" Style="{StaticResource SectionHeading}" VerticalAlignment="Center"/>
+                                    </DockPanel>
+                                    <Grid>
+                                        <DataGrid x:Name="TomorrowGrid" SelectionMode="Extended" AutomationProperties.Name="明日待确认"
+                                                  MouseDoubleClick="TomorrowRow_DoubleClick" ScrollViewer.HorizontalScrollBarVisibility="Auto">
+                                            <DataGrid.Columns>
+                                                <DataGridTemplateColumn Header="选" Width="36" MinWidth="36">
+                                                    <DataGridTemplateColumn.CellTemplate>
+                                                        <DataTemplate>
+                                                            <CheckBox IsChecked="{Binding IsChecked, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                                                                      HorizontalAlignment="Center" AutomationProperties.Name="选择课节"/>
+                                                        </DataTemplate>
+                                                    </DataGridTemplateColumn.CellTemplate>
+                                                </DataGridTemplateColumn>
+                                                <DataGridTextColumn Header="时间" Binding="{Binding Start, StringFormat=HH:mm}" Width="72" MinWidth="68"/>
+                                                <DataGridTextColumn Header="学生" Binding="{Binding StudentLabel}" Width="1.4*" MinWidth="112"/>
+                                                <DataGridTextColumn Header="科目" Binding="{Binding Subject}" Width="*" MinWidth="75"/>
+                                                <DataGridTextColumn Header="编号" Binding="{Binding LessonId}" Width="56" MinWidth="52"/>
+                                            </DataGrid.Columns>
+                                        </DataGrid>
+                                        <TextBlock x:Name="TomorrowEmpty" Style="{StaticResource EmptyState}" Text="明天没有需要确认的课节。" Visibility="Collapsed"/>
+                                    </Grid>
+                                </DockPanel>
+                            </Border>
+                            <Grid Grid.Column="2">
+                                <Grid.RowDefinitions><RowDefinition Height="1.3*"/><RowDefinition Height="10"/><RowDefinition Height="*"/></Grid.RowDefinitions>
+                                <Border Style="{StaticResource Sheet}" ClipToBounds="True">
+                                    <DockPanel>
+                                        <StackPanel DockPanel.Dock="Top" Margin="12,8,8,6">
+                                            <TextBlock x:Name="ChangesHeading" Text="调课与通知" Style="{StaticResource SectionHeading}"/>
+                                            <WrapPanel Margin="0,5,0,0">
+                                                <Button Content="查看" Click="ViewChange_Click" Style="{StaticResource QuietButton}"/>
+                                                <Button Content="标记已读" Click="ReadChange_Click" Style="{StaticResource QuietButton}"/>
+                                                <Button Content="批准" Click="ApproveChange_Click"/>
+                                                <Button Content="拒绝" Click="RejectChange_Click"/>
+                                            </WrapPanel>
+                                        </StackPanel>
+                                        <TextBlock x:Name="WorkbenchChangeDetail" DockPanel.Dock="Bottom" Style="{StaticResource SmallLabel}"
+                                                   MaxHeight="55" Margin="12,4,10,2"/>
+                                        <Grid>
+                                            <DataGrid x:Name="WorkbenchChangeGrid" AutomationProperties.Name="待处理变更" MouseDoubleClick="ViewChange_Click"
+                                                      SelectionChanged="WorkbenchChange_SelectionChanged" ScrollViewer.HorizontalScrollBarVisibility="Auto">
+                                                <DataGrid.Columns>
+                                                    <DataGridTextColumn Header="课节" Binding="{Binding Change.LessonId}" Width="51" MinWidth="49"/>
+                                                    <DataGridTextColumn Header="原安排" Binding="{Binding OriginalTime}" Width="*" MinWidth="70"/>
+                                                    <DataGridTextColumn Header="拟改安排" Binding="{Binding ProposedTime}" Width="*" MinWidth="83"/>
+                                                    <DataGridTextColumn Header="审批" Binding="{Binding Status}" Width="66" MinWidth="66"/>
+                                                    <DataGridTextColumn Header="通知" Binding="{Binding ReadState}" Width="58" MinWidth="58"/>
+                                                </DataGrid.Columns>
+                                            </DataGrid>
+                                            <TextBlock x:Name="ChangesEmpty" Style="{StaticResource EmptyState}" Text="暂无需要处理的变更或通知。" Visibility="Collapsed"/>
+                                        </Grid>
+                                    </DockPanel>
+                                </Border>
+                                <Border Grid.Row="2" Style="{StaticResource Sheet}" ClipToBounds="True">
+                                    <DockPanel>
+                                        <StackPanel DockPanel.Dock="Top" Margin="12,8,8,6">
+                                            <TextBlock x:Name="WorkbenchFeedbackHeading" Text="反馈待办" Style="{StaticResource SectionHeading}"/>
+                                            <WrapPanel Margin="0,5,0,0">
+                                                <Button Content="查看课节" Click="ViewTodo_Click" Style="{StaticResource QuietButton}"/>
+                                                <Button Content="复制文本" Click="CopyTodo_Click" Style="{StaticResource QuietButton}"/>
+                                                <Button Content="登记发放" Click="DeliverTodo_Click"/>
+                                            </WrapPanel>
+                                        </StackPanel>
+                                        <Grid>
+                                            <DataGrid x:Name="TodoGrid" AutomationProperties.Name="反馈待办" MouseDoubleClick="ViewTodo_Click">
+                                                <DataGrid.Columns>
+                                                    <DataGridTextColumn Header="课节" Binding="{Binding Todo.LessonId}" Width="53"/>
+                                                    <DataGridTextColumn Header="学生" Binding="{Binding Todo.StudentName}" Width="*"/>
+                                                    <DataGridTextColumn Header="下一步" Binding="{Binding Step}" Width="1.4*"/>
+                                                </DataGrid.Columns>
+                                            </DataGrid>
+                                            <TextBlock x:Name="FeedbackEmpty" Style="{StaticResource EmptyState}" Text="暂无需要填写或发放的反馈。" Visibility="Collapsed"/>
+                                        </Grid>
+                                    </DockPanel>
+                                </Border>
+                            </Grid>
+                        </Grid>
+                    </Grid>
+                    <Border x:Name="FeedbackPage" Style="{StaticResource Sheet}" Padding="{StaticResource SectionInset}" Visibility="Collapsed">
+                        <DockPanel>
+                            <WrapPanel DockPanel.Dock="Top" Margin="0,0,0,10">
+                                <Label Content="反馈状态" Target="{Binding ElementName=FeedbackStage}"/>
+                                <ComboBox x:Name="FeedbackStage" Width="140" SelectionChanged="FeedbackStage_Changed" SelectedIndex="0">
+                                    <ComboBoxItem Content="待填写"/>
+                                    <ComboBoxItem Content="待发放"/>
+                                    <ComboBoxItem Content="已登记发放"/>
+                                </ComboBox>
+                                <Button Content="打开课节" Click="OpenFeedbackLesson_Click" Margin="9,0,0,0"/>
+                                <Button x:Name="FeedbackCopy" Content="复制微信文本" Click="CopyFeedbackRow_Click" Margin="9,0,0,0"/>
+                                <Button x:Name="FeedbackDeliver" Content="登记发放" Click="DeliverFeedbackRow_Click" Margin="9,0,0,0"/>
+                            </WrapPanel>
+                            <TextBlock x:Name="FeedbackPageCount" DockPanel.Dock="Top" Foreground="{StaticResource Muted}" Margin="0,0,0,8"/>
+                            <DataGrid x:Name="FeedbackGrid" AutomationProperties.Name="课后反馈" MouseDoubleClick="OpenFeedbackLesson_Click">
+                                <DataGrid.Columns>
+                                    <DataGridTextColumn Header="课节编号" Binding="{Binding Todo.LessonId}" Width="84"/>
+                                    <DataGridTextColumn Header="学生" Binding="{Binding Todo.StudentName}" Width="*"/>
+                                    <DataGridTextColumn Header="科目" Binding="{Binding Todo.Subject}" Width="*"/>
+                                    <DataGridTextColumn Header="上课时间" Binding="{Binding Todo.ScheduledStart, StringFormat=MM-dd HH:mm}" Width="116"/>
+                                    <DataGridTextColumn Header="发放登记" Binding="{Binding Todo.DeliveredAt, StringFormat=MM-dd HH:mm}" Width="116"/>
+                                    <DataGridTextColumn Header="下一步" Binding="{Binding Step}" Width="1.4*"/>
+                                </DataGrid.Columns>
+                            </DataGrid>
+                        </DockPanel>
+                    </Border>
+                    <Border x:Name="ReportPage" Style="{StaticResource Sheet}" Padding="{StaticResource SectionInset}" Visibility="Collapsed">
+                        <DockPanel>
+                            <WrapPanel DockPanel.Dock="Top" Margin="0,0,0,12" VerticalAlignment="Center">
+                                <TextBlock Text="月份" VerticalAlignment="Center" Margin="0,0,8,0"/>
+                                <TextBox x:Name="MonthField" Width="112" MaxLength="7" AutomationProperties.Name="月份 yyyy-MM" Margin="0,0,14,0"/>
+                                <StackPanel x:Name="TeacherFilterPanel" Orientation="Horizontal">
+                                    <TextBlock Text="教师" VerticalAlignment="Center" Margin="0,0,8,0"/>
+                                    <ComboBox x:Name="TeacherFilter" Width="153" DisplayMemberPath="DisplayName" AutomationProperties.Name="教师筛选" Margin="0,0,14,0"/>
+                                </StackPanel>
+                                <TextBlock Text="学生姓名" VerticalAlignment="Center" Margin="0,0,6,0"/>
+                                <TextBox x:Name="ReportStudentSearch" Width="116" MaxLength="80" AutomationProperties.Name="月报学生姓名" Margin="0,0,10,0"/>
+                                <TextBlock Text="课节编号" VerticalAlignment="Center" Margin="0,0,6,0"/>
+                                <TextBox x:Name="ReportLessonSearch" Width="68" MaxLength="10" AutomationProperties.Name="月报课节编号" Margin="0,0,10,0"/>
+                                <CheckBox x:Name="ReportNeedsCheck" Content="待核对" Visibility="Collapsed" VerticalAlignment="Center" Margin="0,0,10,0"/>
+                                <Button Content="查询" Click="QueryReport_Click"/>
+
+                            </WrapPanel>
+                            <TextBlock x:Name="ReportTotals" DockPanel.Dock="Top" Text="输入月份并查询" FontSize="19" FontWeight="SemiBold" Margin="0,0,0,10"/>
+                            <TabControl x:Name="ReportTabs">
+                                <TabItem Header="授课汇总">
+                                    <DataGrid x:Name="SummaryGrid" AutomationProperties.Name="授课汇总">
+                                        <DataGrid.Columns>
+                                            <DataGridTextColumn Header="教师编号" Binding="{Binding TeacherId}" Width="100"/>
+                                            <DataGridTextColumn Header="教师" Binding="{Binding TeacherName}" Width="*"/>
+                                            <DataGridTextColumn Header="实际授课节数" Binding="{Binding HeldCount}" Width="*"/>
+                                            <DataGridTextColumn Header="实际授课分钟" Binding="{Binding HeldMinutes}" Width="*"/>
+                                            <DataGridTextColumn Header="登记发放数" Binding="{Binding FeedbackDeliveredCount}" Width="*"/>
+                                        </DataGrid.Columns>
+                                    </DataGrid>
+                                </TabItem>
+                                <TabItem Header="课节明细">
+                                    <DataGrid x:Name="ReportLessonGrid" AutomationProperties.Name="课节明细" MouseDoubleClick="ReportLesson_DoubleClick">
+                                        <DataGrid.Columns>
+                                            <DataGridTemplateColumn Header="课节编号" SortMemberPath="LessonId" Width="80">
+                                                <DataGridTemplateColumn.CellTemplate>
+                                                    <DataTemplate>
+                                                        <Button Content="{Binding LessonId}" Click="ReportLessonNumber_Click"
+                                                                AutomationProperties.Name="打开课节详情" Margin="0" Padding="5,0" Background="Transparent"/>
+                                                    </DataTemplate>
+                                                </DataGridTemplateColumn.CellTemplate>
+                                            </DataGridTemplateColumn>
+                                            <DataGridTextColumn Header="版本" Binding="{Binding ScheduleVersion}" Width="54"/>
+                                            <DataGridTextColumn Header="教师" Binding="{Binding TeacherName}" Width="82"/>
+                                            <DataGridTextColumn Header="学生" Binding="{Binding StudentName}" Width="82"/>
+                                            <DataGridTextColumn Header="科目" Binding="{Binding Subject}" Width="*"/>
+                                            <DataGridTextColumn Header="计划开始" Binding="{Binding Start, StringFormat=MM-dd HH:mm}" Width="110"/>
+                                            <DataGridTextColumn Header="实际日期" Binding="{Binding ActualDate, StringFormat=yyyy-MM-dd}" Width="104"/>
+                                            <DataGridTextColumn Header="分钟" Binding="{Binding Minutes}" Width="58"/>
+                                            <DataGridTextColumn Header="授课状态" Binding="{Binding ResultText}" Width="88"/>
+                                            <DataGridTextColumn Header="反馈" Binding="{Binding FeedbackText}" Width="80"/>
+                                            <DataGridTextColumn Header="发放日期" Binding="{Binding FeedbackDeliveredAt, StringFormat=MM-dd HH:mm}" Width="100"/>
+                                            <DataGridTextColumn Header="纳入原因" Binding="{Binding ReportScopeText}" Width="106"/>
+                                        </DataGrid.Columns>
+                                    </DataGrid>
+                                </TabItem>
+                                <TabItem Header="请假与改期明细">
+                                    <DataGrid x:Name="ReportChangeGrid" AutomationProperties.Name="请假与改期明细" MouseDoubleClick="ReportChange_DoubleClick">
+                                        <DataGrid.Columns>
+                                            <DataGridTextColumn Header="课节编号" Binding="{Binding LessonId}" Width="80"/>
+                                            <DataGridTextColumn Header="教师" Binding="{Binding TeacherName}" Width="76"/>
+                                            <DataGridTextColumn Header="学生" Binding="{Binding StudentName}" Width="76"/>
+                                            <DataGridTextColumn Header="类型" Binding="{Binding KindText}" Width="59"/>
+                                            <DataGridTextColumn Header="请假方" Binding="{Binding PartyText}" Width="68"/>
+                                            <DataGridTextColumn Header="原开始" Binding="{Binding OriginalStart, StringFormat=MM-dd HH:mm}" Width="100"/>
+                                            <DataGridTextColumn Header="拟改开始" Binding="{Binding NewStart, StringFormat=MM-dd HH:mm}" Width="100"/>
+                                            <DataGridTextColumn Header="状态" Binding="{Binding StatusText}" Width="68"/>
+                                            <DataGridTextColumn Header="发生时间" Binding="{Binding HappenedAt, StringFormat=MM-dd HH:mm}" Width="100"/>
+                                            <DataGridTextColumn Header="原因" Binding="{Binding Reason}" Width="*"/>
+                                        </DataGrid.Columns>
+                                    </DataGrid>
+                                </TabItem>
+                            </TabControl>
+                        </DockPanel>
+                    </Border>
+                </Grid>
+                <StackPanel Grid.Row="2" Margin="0,9,0,0">
+                    <ProgressBar x:Name="WorkspaceProgress" Height="3" Foreground="{StaticResource Green}" Visibility="Collapsed"/>
+                    <Border x:Name="WorkspaceFeedback" Padding="8,2" CornerRadius="3">
+                        <Border.Style>
+                            <Style TargetType="Border">
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding ElementName=WorkspaceStatus, Path=Text}" Value="">
+                                        <Setter Property="Visibility" Value="Collapsed"/>
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </Border.Style>
+                        <DockPanel>
+                            <Button x:Name="WorkspaceRetry" DockPanel.Dock="Right" Content="重试加载" Click="Refresh_Click"
+                                    Style="{StaticResource QuietButton}" Visibility="Collapsed" Margin="8,0,0,0"/>
+                            <TextBlock x:Name="WorkspaceStatus" Foreground="{StaticResource Muted}" MinHeight="22" VerticalAlignment="Center"
+                                       AutomationProperties.LiveSetting="Polite"/>
+                        </DockPanel>
+                    </Border>
+                </StackPanel>
+            </Grid>
+        </Grid>
+    </Grid>
+</Window>

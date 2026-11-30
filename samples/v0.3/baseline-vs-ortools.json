@@ -1,0 +1,24 @@
+[
+  {
+    "algorithm": "Baseline",
+    "metrics": {
+      "scheduled": 25,
+      "unscheduled": 9,
+      "conflicts": 0,
+      "totalWaitingMinutes": 390,
+      "elapsedMs": 3,
+      "timeLimitReached": false
+    }
+  },
+  {
+    "algorithm": "OrTools",
+    "metrics": {
+      "scheduled": 26,
+      "unscheduled": 8,
+      "conflicts": 0,
+      "totalWaitingMinutes": 360,
+      "elapsedMs": 68,
+      "timeLimitReached": false
+    }
+  }
+]
